@@ -9,8 +9,8 @@ class Video {
 
   factory Video.fromJson(Map<String, dynamic> json) {
     return Video(
-      name: json['name'],
-      path: json['path'],
+      name: (json['name'] ?? '').toString(),
+      path: (json['path'] ?? '').toString(),
     );
   }
 
@@ -31,10 +31,11 @@ class VideoSection {
     required this.end,
   });
 
-  factory VideoSection.init(Duration start) {
-    return VideoSection(
-      start: start,
-      end: start + const Duration(seconds: 15),
-    );
+  factory VideoSection.init(Duration start, {Duration? mediaDuration}) {
+    var end = start + const Duration(seconds: 15);
+    if (mediaDuration != null && end > mediaDuration) {
+      end = mediaDuration;
+    }
+    return VideoSection(start: start, end: end);
   }
 }

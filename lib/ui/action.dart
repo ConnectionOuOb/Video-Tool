@@ -1,42 +1,35 @@
 import 'button/icon.dart';
-import '../style.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
-showSideMenu(BuildContext context, List<Widget> children) {
-  showDialog(
-    barrierColor: Colors.transparent,
+void showSideMenu(BuildContext context, List<Widget> children) {
+  showDialog<void>(
     context: context,
     builder: (context) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(right: 15, top: 15),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(width: 2, color: Colors.black),
-              borderRadius: radius15,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                iconButtonAction(
-                  Icons.close_outlined,
-                  'home_language'.tr(),
-                  () {
-                    Navigator.of(context).pop();
-                  },
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: children,
-                ),
-                const SizedBox(height: 20),
-              ],
+      return Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 16, top: 16),
+          child: Material(
+            borderRadius: BorderRadius.circular(4),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 180),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  iconButtonAction(
+                    Icons.close_outlined,
+                    'cancel'.tr(),
+                    () => Navigator.of(context).pop(),
+                  ),
+                  ...children,
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       );
     },
   );

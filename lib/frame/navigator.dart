@@ -1,5 +1,4 @@
 import '../config.dart';
-import '../style.dart';
 import '../ui/action.dart';
 import '../ui/button/icon.dart';
 import 'package:flutter/material.dart';
@@ -10,9 +9,9 @@ PreferredSizeWidget navBar(BuildContext context, String title, Widget otherActio
     title: Text(title),
     actions: [
       otherAction,
-      const SizedBox(width: 10),
+      const SizedBox(width: 8),
       languageSwitch(context),
-      const SizedBox(width: 15),
+      const SizedBox(width: 12),
     ],
   );
 }
@@ -26,22 +25,14 @@ Widget languageSwitch(BuildContext context) {
         context,
         supportedLocales.entries.map(
           (e) {
-            bool isMe = e.value == context.locale;
-            return GestureDetector(
+            final isMe = e.value == context.locale;
+            return ListTile(
+              title: Text(e.key),
+              selected: isMe,
               onTap: () {
                 context.setLocale(e.value);
                 Navigator.of(context).pop();
               },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 20),
-                child: Text(
-                  e.key,
-                  style: (isMe ? p2 : h2).copyWith(
-                    decoration: TextDecoration.none,
-                    color: isMe ? Colors.black : Colors.grey,
-                  ),
-                ),
-              ),
             );
           },
         ).toList(),

@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 Widget footer() {
-  return IntrinsicHeight(
-    child: Container(
-      alignment: Alignment.center,
-      color: Colors.black,
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: const Text(
-        "Connection Lee. Copyright © 2024 Video Tool GUI. All rights reserved.",
+  return SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+      child: Text(
+        'copyright'.tr(),
         textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 15,
-          color: Colors.yellowAccent,
-        ),
+        style: const TextStyle(fontSize: 13),
       ),
     ),
   );

@@ -5,18 +5,11 @@ Widget iconButtonAction(
   IconData icon,
   String tooltip,
   Function() onPressed, {
-  color = Colors.black,
+  Color? color,
 }) {
   return IconButton(
-    alignment: Alignment.center,
     tooltip: tooltip,
-    padding: EdgeInsets.zero,
-    icon: Icon(
-      icon,
-      weight: 300,
-      grade: -25,
-      color: color,
-    ),
+    icon: Icon(icon, color: color),
     onPressed: onPressed,
   );
 }
@@ -25,21 +18,14 @@ Widget iconButtonActionOutline(
   IconData icon,
   String tooltip,
   Function() onPressed, {
-  color = Colors.white,
+  Color? color,
 }) {
   return IconButton(
-    alignment: Alignment.center,
     tooltip: tooltip,
-    padding: EdgeInsets.zero,
     style: buttonStyle().copyWith(
-      backgroundColor: MaterialStateProperty.all(color),
+      backgroundColor: WidgetStateProperty.all(color),
     ),
-    icon: Icon(
-      icon,
-      weight: 300,
-      grade: -25,
-      color: Colors.black,
-    ),
+    icon: Icon(icon),
     onPressed: onPressed,
   );
 }

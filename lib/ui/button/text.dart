@@ -5,18 +5,19 @@ Widget textButtonAction(
   String text,
   Function() onPressed, {
   bool isAlert = false,
-  color = Colors.white,
+  bool selected = false,
 }) {
-  return TextButton(
+  return FilledButton(
     onPressed: onPressed,
     style: buttonStyle().copyWith(
-      backgroundColor: MaterialStateProperty.all(color),
-      alignment: Alignment.center,
-      padding: MaterialStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
+      backgroundColor: WidgetStateProperty.all(
+        selected ? ThemeData().colorScheme.primaryContainer : null,
       ),
     ),
-    child: Text(text, style: isAlert ? errText : p2),
+    child: Text(
+      text,
+      style: isAlert ? TextStyle(color: Colors.red.shade700) : null,
+    ),
   );
 }
 
@@ -25,15 +26,9 @@ Widget textIconButtonAction(
   String text,
   Function() onPressed,
 ) {
-  return TextButton.icon(
+  return FilledButton.icon(
     icon: Icon(icon, size: 18),
     onPressed: onPressed,
-    style: buttonStyle().copyWith(
-      alignment: Alignment.center,
-      padding: MaterialStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 25, vertical: 15),
-      ),
-    ),
-    label: Text(text, style: p2),
+    label: Text(text),
   );
 }

@@ -1,31 +1,31 @@
-import '../button/text.dart';
-import '../../style.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
-showConfirm(
+void showConfirm(
   BuildContext context,
   String message,
   Function() onOk, {
   bool isAlert = false,
 }) {
-  showDialog(
+  showDialog<void>(
     context: context,
     builder: (BuildContext context) {
       return AlertDialog(
-        content: Text(message, style: isAlert ? errText : p2),
-        actionsOverflowButtonSpacing: 10,
+        content: Text(message),
         actions: [
-          textButtonAction(
-            'cancel'.tr(),
-            () {
-              Navigator.pop(context);
-            },
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('cancel'.tr()),
           ),
-          textButtonAction(
-            'confirm'.tr(),
-            onOk,
-            isAlert: isAlert,
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onOk();
+            },
+            child: Text(
+              'confirm'.tr(),
+              style: isAlert ? TextStyle(color: Theme.of(context).colorScheme.onError) : null,
+            ),
           ),
         ],
       );

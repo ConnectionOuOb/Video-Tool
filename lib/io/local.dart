@@ -5,16 +5,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<List<Video>> videoLoad() async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
-
   final List<String> jsonList = prefs.getStringList(localKey) ?? [];
-
-  return jsonList.map((json) => Video.fromJson(jsonDecode(json))).toList();
+  final videos = <Video>[];
+  for (final json in jsonList) {
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is Map<String, dynamic>) {
+        final video = Video.fromJson(decoded);
+        if (video.path.isNotEmpty) {
+          videos.add(video);
+        }
+      }
+    } catch (_) {
+      // Skip corrupt entries instead of failing the whole list.
+    }
+  }
+  return videos;
 }
 
 Future<void> videoSave(List<Video> videos) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
-
   final List<String> jsonList = videos.map((v) => jsonEncode(v.toJson())).toList();
-
   await prefs.setStringList(localKey, jsonList);
 }

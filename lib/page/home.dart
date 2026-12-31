@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:path/path.dart' as path;
 
 class PageHome extends StatefulWidget {
   const PageHome({super.key});
@@ -28,41 +29,39 @@ class _PageHomeState extends State<PageHome> {
 
   @override
   void initState() {
+    super.initState();
     copyPrograms();
     loadVideos();
-
-    super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
-    double width = MediaQuery.of(context).size.width;
-    bool isWide = width > 700;
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      locale: context.locale,
-      supportedLocales: context.supportedLocales,
-      localizationsDelegates: context.localizationDelegates,
-      home: Scaffold(
-        appBar: navBar(
-          context,
-          'project_name'.tr(),
-          videoCreate(),
-        ),
-        body: Padding(
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width > 700;
+    return Scaffold(
+      appBar: navBar(
+        context,
+        'project_name'.tr(),
+        videoCreate(),
+      ),
+      body: SafeArea(
+        child: Padding(
           padding: EdgeInsets.symmetric(
-            vertical: 10,
+            vertical: 16,
             horizontal: width * (isWide ? 0.2 : 0.05),
           ),
           child: videos.isEmpty
-              ? Text(
-                  'home_video_recent_no'.tr(),
-                  style: h2,
+              ? Center(
+                  child: Text(
+                    'home_video_recent_no'.tr(),
+                    style: Theme.of(context).textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
                 )
               : videoList(),
         ),
-        bottomNavigationBar: footer(),
       ),
+      bottomNavigationBar: footer(),
     );
   }
 
@@ -72,6 +71,7 @@ class _PageHomeState extends State<PageHome> {
       'home_video_new'.tr(),
       () {
         selectSingleFilePath(supportedExtensions).then((value) {
+          if (!mounted) return;
           if (value.isEmpty) {
             showInfo(context, 'home_video_not_select'.tr(), isAlert: true);
             return;
@@ -84,13 +84,12 @@ class _PageHomeState extends State<PageHome> {
 
           videos.add(
             Video(
-              name: value.split(Platform.pathSeparator).last,
+              name: path.basename(value),
               path: value,
             ),
           );
 
           videoSave(videos);
-
           setState(() {});
         });
       },
@@ -108,25 +107,24 @@ class _PageHomeState extends State<PageHome> {
 
   Widget videoItem(Video p) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        title: Text(p.name, style: h2),
-        subtitle: Text(p.path, style: p2),
-        contentPadding: const EdgeInsets.symmetric(vertical: 7, horizontal: 20),
+        title: Text(p.name, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(p.path, style: Theme.of(context).textTheme.bodyMedium),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
         shape: RoundedRectangleBorder(
           borderRadius: radius15,
-          side: const BorderSide(color: Colors.purple),
+          side: BorderSide(color: Theme.of(context).colorScheme.outline),
         ),
         trailing: IconButton(
-          style: buttonStyle(),
-          icon: const Icon(Icons.delete, color: Colors.red),
+          tooltip: 'home_video_delete'.tr(),
+          icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
           onPressed: () {
             showConfirm(
               context,
-              "home_video_delete_confirm".tr(),
+              'home_video_delete_confirm'.tr(),
               () {
                 deleteVideo(p);
-                Navigator.pop(context);
               },
               isAlert: true,
             );
@@ -152,23 +150,29 @@ class _PageHomeState extends State<PageHome> {
 
   Future<void> loadVideos() async {
     videos = await videoLoad();
-
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> deleteVideo(Video p) async {
     videos.remove(p);
     await videoSave(videos);
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> copyPrograms() async {
-    String dirTemp = (await getApplicationCacheDirectory()).path;
-
-    for (String fileName in programWindows) {
+    if (!Platform.isWindows) {
+      return;
+    }
+    final dirTemp = (await getApplicationCacheDirectory()).path;
+    for (final fileName in programWindows) {
       await copyFile(
         '$dirBinWindows/$fileName',
         '$dirTemp/$fileName',
+        doChmod: fileName.endsWith('.exe'),
       );
     }
   }

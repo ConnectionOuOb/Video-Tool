@@ -1,5 +1,6 @@
 import 'config.dart';
 import 'page/home.dart';
+import 'theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:url_strategy/url_strategy.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -15,7 +16,7 @@ void main() async {
     EasyLocalization(
       supportedLocales: supportedLocales.values.toList(),
       path: 'assets/translations',
-      startLocale: supportedLocales.values.first,
+      fallbackLocale: const Locale('en', 'US'),
       child: const VideoTool(),
     ),
   );
@@ -28,6 +29,9 @@ class VideoTool extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       locale: context.locale,
       supportedLocales: context.supportedLocales,
       localizationsDelegates: context.localizationDelegates,
