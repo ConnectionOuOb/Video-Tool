@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 Widget iconButtonAction(
   IconData icon,
   String tooltip,
-  Function() onPressed, {
+  Function()? onPressed, {
   Color? color,
 }) {
   return IconButton(
@@ -17,7 +17,7 @@ Widget iconButtonAction(
 Widget iconButtonActionOutline(
   IconData icon,
   String tooltip,
-  Function() onPressed, {
+  Function()? onPressed, {
   Color? color,
 }) {
   return IconButton(

@@ -25,9 +25,11 @@ class PageEditor extends StatefulWidget {
 class _PageEditorState extends State<PageEditor> {
   int editing = -1;
   bool onEditingStart = true;
+  bool exporting = false;
   String? loadError;
   List<VideoSection> sections = [];
   final GlobalKey _keyPlayer = GlobalKey();
+  final GlobalKey _keyProgress = GlobalKey();
   late VideoPlayerController _controller;
 
   @override
@@ -38,17 +40,41 @@ class _PageEditorState extends State<PageEditor> {
       if (mounted) setState(() {});
     }).catchError((error) {
       if (mounted) {
-        setState(() => loadError = error.toString());
+        setState(() => loadError = 'editor_load_error'.tr());
       }
     });
-    _controller.addListener(() {
+    _controller.addListener(_onPlayerTick);
+  }
+
+  void _onPlayerTick() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _retryLoad() async {
+    _controller.removeListener(_onPlayerTick);
+    await _controller.pause();
+    await _controller.dispose();
+    _controller = VideoPlayerController.file(File(widget.video.path));
+    _controller.addListener(_onPlayerTick);
+    setState(() => loadError = null);
+    try {
+      await _controller.initialize();
       if (mounted) setState(() {});
-    });
+    } catch (_) {
+      if (mounted) {
+        setState(() => loadError = 'editor_load_error'.tr());
+      }
+    }
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onPlayerTick);
     _controller.dispose();
+    if (exporting) {
+      cancelActiveClip();
+    }
+    EasyLoading.dismiss();
     super.dispose();
   }
 
@@ -61,8 +87,6 @@ class _PageEditorState extends State<PageEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isWide = width > 700;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -73,22 +97,39 @@ class _PageEditorState extends State<PageEditor> {
         title: Text(widget.video.name),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: 10,
-              horizontal: width * (isWide ? 0.2 : 0.05),
-            ),
-            child: Column(
-              children: [
-                videoPlayer(),
-                const SizedBox(height: 8),
-                const Divider(),
-                const SizedBox(height: 12),
-                videoTool(),
-              ],
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth > 700;
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: isWide ? 48 : 16,
+                    ),
+                    child: Column(
+                      children: [
+                        videoPlayer(),
+                        const SizedBox(height: 8),
+                        if (_controller.value.isInitialized)
+                          Text(
+                            '${formatFfmpegTime(_controller.value.position)} / ${formatFfmpegTime(_controller.value.duration)}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        const SizedBox(height: 8),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        videoTool(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
       bottomNavigationBar: footer(),
@@ -97,9 +138,23 @@ class _PageEditorState extends State<PageEditor> {
 
   Widget videoPlayer() {
     if (loadError != null) {
-      return Text(
-        'editor_load_error'.tr(),
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      return Semantics(
+        liveRegion: true,
+        child: Column(
+          children: [
+            Text(
+              loadError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            textIconButtonAction(
+              Icons.refresh,
+              'editor_retry'.tr(),
+              _retryLoad,
+            ),
+          ],
+        ),
       );
     }
 
@@ -142,12 +197,13 @@ class _PageEditorState extends State<PageEditor> {
                     GestureDetector(
                       onTapDown: (details) => _seekFromLocal(details.localPosition.dx),
                       onHorizontalDragUpdate: (details) {
-                        final box = _keyPlayer.currentContext?.findRenderObject() as RenderBox?;
+                        final box = _keyProgress.currentContext?.findRenderObject() as RenderBox?;
                         if (box == null) return;
                         _seekFromLocal(box.globalToLocal(details.globalPosition).dx);
                       },
                       child: SizedBox(
-                        height: 24,
+                        key: _keyProgress,
+                        height: 32,
                         child: VideoProgressIndicator(
                           _controller,
                           allowScrubbing: true,
@@ -171,9 +227,9 @@ class _PageEditorState extends State<PageEditor> {
   }
 
   void _seekFromLocal(double dx) {
-    final playerBox = _keyPlayer.currentContext?.findRenderObject() as RenderBox?;
-    if (playerBox == null || playerBox.size.width <= 0) return;
-    final percentage = (dx / playerBox.size.width).clamp(0.0, 1.0);
+    final progressBox = _keyProgress.currentContext?.findRenderObject() as RenderBox?;
+    if (progressBox == null || progressBox.size.width <= 0) return;
+    final percentage = (dx / progressBox.size.width).clamp(0.0, 1.0);
     final targetTime = _controller.value.duration * percentage;
     if (editing >= 0 && editing < sections.length) {
       if (onEditingStart) {
@@ -271,7 +327,7 @@ class _PageEditorState extends State<PageEditor> {
 
   Widget videoSection(int index, VideoSection vs) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 180),
+      constraints: const BoxConstraints(minWidth: 180, maxWidth: 280),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: radius15,
@@ -309,6 +365,17 @@ class _PageEditorState extends State<PageEditor> {
               },
               selected: index == editing && !onEditingStart,
             ),
+            const SizedBox(height: 8),
+            Text(
+              vs.isValid
+                  ? '${'editor_clip'.tr()} ${formatFfmpegTime(vs.duration)}'
+                  : 'editor_section_error'.tr(),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: vs.isValid
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : Theme.of(context).colorScheme.error,
+                  ),
+            ),
             const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -316,7 +383,7 @@ class _PageEditorState extends State<PageEditor> {
                 iconButtonActionOutline(
                   Icons.save_alt,
                   'editor_section_download'.tr(),
-                  () => _exportSection(vs),
+                  exporting || !vs.isValid ? null : () => _exportSection(vs),
                 ),
                 const SizedBox(width: 8),
                 iconButtonActionOutline(
@@ -337,7 +404,12 @@ class _PageEditorState extends State<PageEditor> {
   }
 
   Future<void> _exportSection(VideoSection vs) async {
-    if (vs.start >= vs.end) {
+    final rangeError = validateClipRange(
+      vs.start,
+      vs.end,
+      mediaDuration: _controller.value.isInitialized ? _controller.value.duration : null,
+    );
+    if (rangeError != null) {
       showInfo(context, 'editor_section_error'.tr(), isAlert: true);
       return;
     }
@@ -347,19 +419,37 @@ class _PageEditorState extends State<PageEditor> {
       showInfo(context, 'editor_section_not_select'.tr(), isAlert: true);
       return;
     }
+    if (!isSafeOutputDirectory(folder)) {
+      showInfo(context, 'editor_section_invalid_folder'.tr(), isAlert: true);
+      return;
+    }
+    setState(() => exporting = true);
     EasyLoading.show(status: 'loading'.tr());
     try {
-      final result = await clipVideo(widget.video.path, folder, vs.start, vs.end);
+      final result = await clipVideo(
+        widget.video.path,
+        folder,
+        vs.start,
+        vs.end,
+        mediaDuration: _controller.value.isInitialized ? _controller.value.duration : null,
+      );
       if (!mounted) return;
       if (result.isEmpty) {
         showInfo(context, 'editor_section_download_success'.tr());
       } else if (result == 'missing_ffmpeg') {
         showInfo(context, 'missing_ffmpeg'.tr(), isAlert: true);
+      } else if (result == 'busy') {
+        showInfo(context, 'editor_section_busy'.tr(), isAlert: true);
+      } else if (result == 'timeout') {
+        showInfo(context, 'editor_section_timeout'.tr(), isAlert: true);
+      } else if (result == 'invalid_output') {
+        showInfo(context, 'editor_section_invalid_folder'.tr(), isAlert: true);
       } else {
         showInfo(context, 'editor_section_download_error'.tr(), isAlert: true);
       }
     } finally {
       EasyLoading.dismiss();
+      if (mounted) setState(() => exporting = false);
     }
   }
 }

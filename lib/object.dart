@@ -32,10 +32,24 @@ class VideoSection {
   });
 
   factory VideoSection.init(Duration start, {Duration? mediaDuration}) {
-    var end = start + const Duration(seconds: 15);
-    if (mediaDuration != null && end > mediaDuration) {
+    var safeStart = start.isNegative ? Duration.zero : start;
+    if (mediaDuration != null && mediaDuration > Duration.zero && safeStart > mediaDuration) {
+      safeStart = mediaDuration;
+    }
+    var end = safeStart + const Duration(seconds: 15);
+    if (mediaDuration != null && mediaDuration > Duration.zero && end > mediaDuration) {
       end = mediaDuration;
     }
-    return VideoSection(start: start, end: end);
+    if (end <= safeStart && mediaDuration != null && mediaDuration > Duration.zero) {
+      safeStart = mediaDuration > const Duration(seconds: 1)
+          ? mediaDuration - const Duration(seconds: 1)
+          : Duration.zero;
+      end = mediaDuration;
+    }
+    return VideoSection(start: safeStart, end: end);
   }
+
+  Duration get duration => end - start;
+
+  bool get isValid => end > start && !start.isNegative && !end.isNegative;
 }
