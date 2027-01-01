@@ -7,17 +7,25 @@ Widget textButtonAction(
   bool isAlert = false,
   bool selected = false,
 }) {
-  return FilledButton(
-    onPressed: onPressed,
-    style: buttonStyle().copyWith(
-      backgroundColor: WidgetStateProperty.all(
-        selected ? ThemeData().colorScheme.primaryContainer : null,
-      ),
-    ),
-    child: Text(
-      text,
-      style: isAlert ? TextStyle(color: Colors.red.shade700) : null,
-    ),
+  return Builder(
+    builder: (context) {
+      final scheme = Theme.of(context).colorScheme;
+      return FilledButton(
+        onPressed: onPressed,
+        style: buttonStyle().copyWith(
+          backgroundColor: WidgetStateProperty.all(
+            selected ? scheme.primaryContainer : scheme.secondaryContainer,
+          ),
+          foregroundColor: WidgetStateProperty.all(
+            selected ? scheme.onPrimaryContainer : scheme.onSecondaryContainer,
+          ),
+        ),
+        child: Text(
+          text,
+          style: isAlert ? TextStyle(color: scheme.error) : null,
+        ),
+      );
+    },
   );
 }
 

@@ -14,12 +14,12 @@ Future<String?> resolveFfmpeg() async {
   final command = Platform.isWindows ? 'where' : 'which';
   final name = Platform.isWindows ? 'ffmpeg.exe' : 'ffmpeg';
   try {
-    final result = await Process.run(command, [name]);
+    final result = await Process.run(command, [name], runInShell: false);
     if (result.exitCode != 0) {
       return null;
     }
     final line = result.stdout.toString().split(RegExp(r'\r?\n')).first.trim();
-    if (line.isEmpty || !File(line).existsSync()) {
+    if (line.isEmpty || !path.isAbsolute(line) || !File(line).existsSync()) {
       return null;
     }
     return line;
