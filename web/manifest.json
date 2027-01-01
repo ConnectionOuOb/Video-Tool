@@ -3,9 +3,9 @@
     "short_name": "Video Tool",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#hexcode",
-    "theme_color": "#hexcode",
-    "description": "Video Tool",
+    "background_color": "#F0FDFA",
+    "theme_color": "#0D9488",
+    "description": "Open local videos and export selected time ranges with FFmpeg.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

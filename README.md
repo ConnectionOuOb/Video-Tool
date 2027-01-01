@@ -2,18 +2,29 @@
 
 A Flutter GUI for opening local videos and exporting selected time ranges with FFmpeg.
 
+[繁體中文](README.zh-TW.md)
+
 ## Features
 
 - Keep a local list of video files
 - Play a video and mark clip sections
-- Export a section to a chosen folder
+- Export a section to a chosen folder without silently overwriting an existing file
 - English and Traditional Chinese (繁體中文)
+
+## Clip export
+
+Export uses `-ss START -copyts -i INPUT -t DURATION` with stream copy. Duration is `end - start`. The app rejects a negative timestamp, a zero-length range, and a start time that is not earlier than the end time.
+
+`-ss` before `-i` is a fast seek. `-copyts` keeps the clip timestamps aligned so the saved duration matches the marked range. Stream copy starts on the nearest keyframe, so the saved clip can begin slightly earlier than the marked start. Re-encoding is not used.
+
+If the chosen folder already contains the target file name, the app writes a numbered sibling such as `clip-2.mp4` instead of replacing the original.
 
 ## Requirements
 
 - Flutter 3.x
 - Windows: bundled FFmpeg in `assets/bin/Windows_x64`
 - Linux and macOS: install `ffmpeg` and keep it on `PATH`
+- macOS: App Sandbox is disabled so the app can read user-selected videos and run `ffmpeg`
 
 ## Setup
 
@@ -35,7 +46,7 @@ flutter build macos
 ## Tests
 
 ```bash
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 ```
 
@@ -47,55 +58,3 @@ flutter test
 ## License
 
 This repository does not currently include a LICENSE file. Bundled FFmpeg binaries keep their own upstream license.
-
----
-
-# 影片處理工具
-
-以 Flutter 製作的圖形介面，可開啟本機影片，並用 FFmpeg 匯出選定的時間區段。
-
-## 功能
-
-- 保存本機影片清單
-- 播放影片並標記剪輯區段
-- 將區段匯出到指定資料夾
-- 英文與繁體中文
-
-## 需求
-
-- Flutter 3.x
-- Windows：使用 `assets/bin/Windows_x64` 內建的 FFmpeg
-- Linux 與 macOS：請自行安裝 `ffmpeg`，並放在 `PATH`
-
-## 安裝
-
-```bash
-git clone https://github.com/ConnectionOuOb/Video-Tool.git
-cd Video-Tool
-flutter pub get
-flutter run
-```
-
-## 建置
-
-```bash
-flutter build windows
-flutter build linux
-flutter build macos
-```
-
-## 測試
-
-```bash
-flutter analyze
-flutter test
-```
-
-## 分支
-
-- `main`：正式版
-- `dev`：預覽版
-
-## 授權
-
-本儲存庫目前沒有 LICENSE 檔案。內建的 FFmpeg 執行檔仍適用其上游授權。
